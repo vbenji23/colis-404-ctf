@@ -1,3 +1,5 @@
+ site est en ligne sur https://vbenji23.github.io/colis-404-ctf/
+
 # 📦 Colis 404 — la box mystère
 
 CTF d'entraînement en cybersécurité, jouable directement dans le navigateur.
