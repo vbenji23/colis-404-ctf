@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colis 404 — la box mystère</title>
+<meta name="claude:search" content="Jeu CTF de cybersécurité dans le navigateur : on ouvre un colis mystère cadenassé, on examine ses objets sur un établi (clé USB avec terminal, disquette en hexadécimal, badge RFID, carte électronique UART, polaroïd, ticket) et on valide 14 drapeaux et questions. Ambiance carton kraft sur fond sombre. Aussi appelé box mystère, escape game informatique, capture the flag.">
+<!-- Contrôle qualité carton : }sr3vn3_l_4_3tt3uq1t3{XOB -->
+<style>
+:root{
+  --bg:#17130f; --panel:#221c16; --panel2:#2b241c; --line:#3d3328;
+  --kraft:#b98a55; --kraft2:#9c7041; --kraft3:#7a5631;
+  --ink:#f1e7d8; --mute:#a8987f; --acc:#ffb347; --ok:#7ed492; --bad:#ff7a6b; --term:#0d0f0c;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit}
+header{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--line);background:#120f0c;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand h1{margin:0;font-size:22px;letter-spacing:.06em;font-family:var(--mono)}
+.brand h1 b{color:var(--acc)}
+.brand span{color:var(--mute);font-size:13px}
+.stats{display:flex;gap:22px;font-family:var(--mono);font-size:13px;color:var(--mute)}
+.stats strong{color:var(--ink);font-size:15px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px}
+.intro{color:var(--mute);max-width:820px;margin:0 0 18px}
+.intro b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{margin:0 0 12px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:600}
+
+/* --- La boîte --- */
+.box{position:relative;border-radius:10px;background:linear-gradient(160deg,var(--kraft),var(--kraft2));padding:22px;min-height:360px;box-shadow:inset 0 0 0 3px var(--kraft3),0 12px 30px #0008}
+.box.closed{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.tape{position:absolute;left:0;right:0;top:46%;height:34px;background:repeating-linear-gradient(90deg,#d9c39c 0 18px,#cfb78d 18px 36px);opacity:.85}
+.label{position:relative;z-index:1;background:#f6f0e4;color:#2a241c;border-radius:4px;padding:12px 16px;width:min(330px,90%);font-family:var(--mono);font-size:12.5px;box-shadow:0 3px 0 #0003;cursor:pointer;transform:rotate(-1.5deg)}
+.label:hover{outline:2px dashed var(--acc)}
+.label .big{font-size:20px;font-weight:700;letter-spacing:.1em}
+.label .stamp{display:inline-block;margin-top:6px;border:2px solid #b3261e;color:#b3261e;padding:1px 8px;transform:rotate(-4deg);font-weight:700}
+.lock{position:relative;z-index:1;background:#2b2b2b;border:3px solid #6b6b6b;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;color:#ddd}
+.lock .digits{display:flex;gap:6px}
+.lock input{width:40px;height:46px;text-align:center;font:700 24px var(--mono);background:#111;color:var(--acc);border:1px solid #555;border-radius:6px}
+.lock button{background:var(--acc);border:0;border-radius:6px;padding:5px 14px;font-weight:700;color:#2a1a00}
+.lock .msg{font-size:12px;min-height:18px;color:var(--mute)}
+.inside{background:#5b3f22;border-radius:6px;padding:14px;box-shadow:inset 0 6px 18px #0009;position:relative;min-height:300px}
+.lid{background:#c99a62;color:#3b2a16;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-family:var(--mono);font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lid em{font-style:normal;font-weight:700}
+.objs{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.obj{background:#3d2a17;border:1px solid #6e4e2c;border-radius:8px;padding:10px 6px 8px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;text-align:center;transition:transform .12s}
+.obj:hover{transform:translateY(-2px);border-color:var(--acc)}
+.obj.sel{border-color:var(--acc);box-shadow:0 0 0 2px #ffb34755}
+.obj.secret{background:#2c3b2b;border-color:#5f8a5c}
+.obj svg{width:46px;height:46px}
+.tab{position:absolute;right:9px;bottom:7px;width:16px;height:6px;border-radius:2px;background:#6a4a29;border:0;padding:0;opacity:.75}
+.tab:hover{background:#8a6538}
+
+/* --- Établi --- */
+.bench{min-height:420px}
+.bench .empty{color:var(--mute);padding:40px 10px;text-align:center}
+.bench h3{margin:0 0 4px;font-size:18px}
+.bench .sub{color:var(--mute);font-size:13px;margin-bottom:12px}
+.paper{background:#f4ecdc;color:#2b241b;border-radius:4px;padding:16px 18px;font-family:Georgia,serif;font-size:15px;line-height:1.55;box-shadow:0 3px 10px #0006}
+.paper.mono{font-family:var(--mono);font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 12px;font-size:13px}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:#2a1a00;border-color:var(--acc);font-weight:600}
+pre.hex,pre.out{background:var(--term);color:#c8e6c0;border:1px solid #263024;border-radius:8px;padding:12px;font:12.5px/1.45 var(--mono);overflow:auto;max-height:360px;white-space:pre;margin:0}
+pre.out.wrap{white-space:pre-wrap;word-break:break-all}
+.term{background:var(--term);border:1px solid #263024;border-radius:8px;font:12.5px/1.45 var(--mono);color:#c8e6c0}
+.term .scr{padding:12px;height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.term .line{display:flex;border-top:1px solid #263024;padding:6px 12px;gap:8px;align-items:center}
+.term .line span{color:var(--acc);white-space:nowrap}
+.term input{flex:1;background:transparent;border:0;color:#e9ffe2;outline:none;font:inherit;min-width:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row select,.row input{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 10px}
+.receipt{background:#fbfaf6;color:#222;font:13px/1.5 var(--mono);padding:16px 18px;width:min(320px,100%);margin:auto;box-shadow:0 3px 10px #0006;clip-path:polygon(0 0,100% 0,100% 97%,95% 100%,90% 97%,85% 100%,80% 97%,75% 100%,70% 97%,65% 100%,60% 97%,55% 100%,50% 97%,45% 100%,40% 97%,35% 100%,30% 97%,25% 100%,20% 97%,15% 100%,10% 97%,5% 100%,0 97%)}
+.receipt .r{display:flex;justify-content:space-between;gap:12px}
+.receipt hr{border:0;border-top:1px dashed #999}
+.postit{background:#ffe96b;color:#3a3100;width:220px;margin:auto;padding:18px;font:20px/1.35 "Comic Sans MS","Segoe Print",cursive;transform:rotate(2deg);box-shadow:0 6px 14px #0007}
+.polaroid{background:#fff;padding:12px 12px 40px;width:min(300px,100%);margin:auto;box-shadow:0 6px 14px #0007;transition:transform .3s;position:relative}
+.polaroid .back{color:#333;font:18px/1.4 "Segoe Print",cursive;padding:20px 8px;min-height:240px}
+.polaroid .cap{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#555;font:14px "Segoe Print",cursive}
+.zoomwrap{overflow:hidden;border-radius:2px}
+.zoomwrap svg{display:block;width:100%;height:auto;transition:transform .35s;transform-origin:56% 63%}
+.zoomwrap.z svg{transform:scale(4.2)}
+.board svg{width:100%;height:auto;display:block;border-radius:8px}
+.small{font-size:12.5px;color:var(--mute)}
+.note{border-left:3px solid var(--acc);padding:6px 10px;background:#ffb3470f;color:var(--ink);font-size:13px;margin:10px 0}
+
+/* --- Défis --- */
+.defis{margin-top:20px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.d{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.d.ok{border-color:#3f7a4d;background:#1f2b21}
+.d .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.d .t{font-weight:600}
+.d .pts{font-family:var(--mono);color:var(--acc);font-size:13px;white-space:nowrap}
+.d .cat{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.d p{margin:0;font-size:13.5px;color:#d9cdb9}
+.d form{display:flex;gap:6px;flex-wrap:wrap}
+.d form input{flex:1;min-width:150px;background:#1a1510;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 10px;font-family:var(--mono);font-size:13px}
+.d form button{background:var(--acc);border:0;border-radius:8px;padding:6px 12px;font-weight:600;color:#2a1a00}
+.d .fb{font-size:12.5px;min-height:16px}
+.d .fb.ok{color:var(--ok)} .d .fb.bad{color:var(--bad)}
+.hints{display:flex;gap:6px;flex-wrap:wrap}
+.hints button{background:transparent;border:1px dashed var(--line);color:var(--mute);border-radius:6px;padding:2px 8px;font-size:12px}
+.hint{font-size:12.5px;color:#e8d3a8;background:#ffb34712;border-radius:6px;padding:5px 8px}
+.final input{min-width:120px}
+.finalflag{font-family:var(--mono);color:var(--ok);font-size:15px;word-break:break-all}
+footer{color:var(--mute);font-size:12.5px;text-align:center;padding:24px}
+footer button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:6px;padding:3px 10px;margin-left:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2b21;border:1px solid #3f7a4d;color:var(--ok);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>COLIS <b>404</b></h1><span>la box mystère</span></div>
+  <div class="stats">
+    <div>Score <strong id="score">0</strong>/<span id="max">0</span></div>
+    <div>Grade <strong id="grade">Curieux</strong></div>
+    <div>Objets <strong id="objc">0</strong>/11</div>
+    <div>Drapeaux <strong id="flc">0</strong>/14</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <p class="intro">Un colis est arrivé ce matin, sans expéditeur. Juste un carton scotché, un cadenas et une étiquette qui t'est adressée. Quelqu'un veut que tu l'ouvres, que tu <b>analyses chaque objet</b> et que tu découvres <b>qui l'a envoyé, où et quand il veut te voir</b>. Il y a 11 objets, dont 2 sont bien cachés, et 14 défis à valider. Les drapeaux sont au format <code>BOX{...}</code>.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>La boîte</h2>
+      <div id="scene"></div>
+    </section>
+    <section class="card bench">
+      <h2>L'établi</h2>
+      <div id="bench"><div class="empty">Clique sur un objet pour l'examiner ici.</div></div>
+    </section>
+  </div>
+
+  <section class="card defis">
+    <h2>Défis et questions</h2>
+    <div class="dgrid" id="defis"></div>
+  </section>
+</div>
+<footer>Colis 404 — CTF d'entraînement par vbenji23 · tout est fictif · progression enregistrée dans ce navigateur <button id="reset">Recommencer</button></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = {"enc": {"lid": "ISA0EhAAVAcNWx82QQQCAR4=", "jpg": "ISA0EkdEQgcQMABaLHJ2cFoS", "cache": "MgRVMBYGaUw6XQsRPgd6UjoVPgMScH5SOgU1WRVlDQk=", "disk7": "Ig0LG1NXQlEFDUxTU1VCFAABCkkRXF9NFR0JSQJGEFIVGw0bFhRJRkMfDhAFUh4UNUFMID1tYnVNTyMrOE9BBQULBFosB0NHVx9fFA==", "env_flag": "ISA0EhcERVYPXDMPQ1pUSQ==", "env": "JCInISN7HXAvNihJI3cQeS8jKyRdFHkTLz8mMzEUeXAqTyEzJWB5eUM/NSpTdX0UMiIiMz5lHhQ5Ozg/IxRnZCk7QkkqZ3lPCF4DWhgHRgc8Dl0EQEBN", "micro": "U15cWUMEAQRDX11ZQwUBBVJPXFhDBQEEU19MWUIFAQVTXl1JQwUBBFNfXVlTBAAFUl9cWUIUAAVSX11YQgQQBFNeXVlCBAAUU19dWEMEAAVDX11YQgQABVNPXFlCBQAEUl5MWUIEAQVSXl1JQwUBBVNfXVhTBAAFUl9cWUMUAAVSXlxYQwUQBFJeXVlDBQEUU15cWEIFAQVDX11YQwUBBFNPXFlCBQAEUl5MWUIEAQVSXl1JQwUBBFNfXVlTBAEFU15dWUMUAARSXlxZQwUQBFJeXFhCBQAUU15dWUMFAARDX1xYQgQBBFNPXFhCBAAFUl5MWUMFAQRTXl1JQwUBBVJeXFg=", "uart": "NkIuBhxAEAZTXlVHQwMQHAAOHh0WFHN7LyY/REcEBBQRChpHMR06cDEuIVNTFAIBVU8hADE+fFsCCwUHFBRbUREBCQVTUkJbDk8/OToUVlgCHARHXRoQeyhlN0lTFBAETV9cWUMEAGlDIwUHBkwQQgYdHwAcWhAATV5VR0UCEBwKHQUaM1VEUQ8GCRtaFBMAU1tmMlMUEBRSQV5ZRAcBBT5PHxkaGV5bEVVMBAsGBVhSXVRZRlAQHFJZX1FHFHtWGhsJGlo+axRDT0xbXQUBB1pXXDRTWV1XU1VMChJGRFFDAgUKAVsdZydPCKraQFVXF6zFDFNHX0EQTwAMU1ZcXQ0LDQ4WFBhSAgwJSRJGQl2gxx4MWj5rFENPTFtdBwAEV15bNFNGUVoHAAFTU1dCWgRPBQcaQBBQDAEJY3lXX1gKHFhZRxRcWwQGAlNTXUJdEE9EChxaXlEbBgMHU1VFQAwCDR0aRUVRSmUFGxpHcFcMAwUaRwQEDh1LTAoSQBAbBhsPRh5bRFBpT0wrGlFeQgYBGQxTR0VGQwMNSRBVQkAGTwgMU1BVVhYIQmNTFHJ7OxQZXQFAb1BQDRkOLARIBSBdXFkOPllGChwsChxYWUdXX1hTDRAQaw=="}, "h": {"c1": "9b2bf7b8ca12865272487ba19e6fa8ffc06d5c6095b4c44361d3bb75e92ad465", "c2": "d057ace3766d88a7893ba58cd1e598e70b3837bafdee662627c076b7650d0d88", "c4": "c6a15119428a2e6d8b9c7849a7e50b68d53111f26092cb45f7f14659245b7ca0", "c5": "9ed1b3e7b06d7a33d87258db75de46145353c16e651bffe2aa9e029dfdf8ef45", "c6": "a8c9eb031f0064974b627592a21c22cc66ef20b71fda8d2965d82879eff444e9", "c7": "e4c86c1658c8e74d27f14a1a51b1f4a8c4bde5937971d1d61db5176e91158fc1", "c8": "cfae0d803907544a38dff27f259f87531354fbaeb879b9273b40b08f3cbde1fe", "c11": "31599da1ed03994e8062564c920c0ac72f64bb14a4de64510b8f9106ec78a811", "c12": "76efa85d576e67b0af6a6c0d154e1ae6d58b87df8f44655a27e65f0c9e1af0f1", "c13": "a720dcb06021e41771d74e710101189d896249d349c6cf224cecaa07396f3105", "c14": "4d53dc356468d04639bf9f555081b861399726d08c4b9886ff6d87caaef8b72b", "c3": "4a7444693c076bbacc46215c759e9ef2e39b9e4b1f7e95f5c695c8a95364b995", "c9": "7344430e5d53d20ec5cfbbe243e75313f6f5a9901127f5418f23f9a0f7db7a29", "c10": "47612b3175fece07f6c3e91992412c5b16ca88a9068cb72fecbcf653eb5ffcd7"}, "fh": {"nom": "66873c874a4a6702ffd866397c90d5da5c1f8afb43072726b0bb13b5476d85d1", "lieu": "1c5a629e90079140e901e330bef62329dee840b70154c07d8431e1d7c75031a4", "heure": "7344430e5d53d20ec5cfbbe243e75313f6f5a9901127f5418f23f9a0f7db7a29"}, "notes": "krn0f5HtUcPYpfXz7Pcikdn4U/h9Shjas2BgD+AIybvR+603z+4IloGoHV5YmybF3/xb6S8zEpbuPShOoUDExpWu5XbC60rOxak3Fha0LJfZtFboZmkb/bNtCEy7QIj5jKblOoa2Bd3D63NTQvcgjdXyXO/M6VDX/zsoQe1JhbaRFSluiqxB3ozhclM6uyKMz/EatVcWfJK+PiThZUaI89X4ijrCj0Sbz+nU2ljoY6nZtFTyYmBRgr4uJUO5CcTzkvbte4i2VtjZ6XIAVt1uxfjmW+1qIUDX+ihtTupElvWUv/Z/wvkF+ePdbAlJpxyVjewJ8VByBcWrMEc=", "notesH": "fcd6801ae2c325bbac85177378d743e5bc943a9d0f4035f79e4d4d22cd25e496", "final": "p4S198Wyo2O97g+UCM8RN0hyoH0BrOIxtT6c4NX6YumY"};
+const K = "colis404";
+function D(b64){const s=atob(b64);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)^K.charCodeAt(i%K.length);return new TextDecoder().decode(u);}
+async function shaHex(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function unlock(b64,key){const k=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key)));const s=atob(b64);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)^k[i%32];return new TextDecoder().decode(u);}
+const normWord=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]/g,"");
+const normFlag=s=>s.trim().toLowerCase().replace(/\s+/g,"");
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+console.log("%cCOLIS 404","font:700 20px monospace;color:#ffb347");
+console.log("Le carton a été contrôlé en usine… mais l'inscription a été imprimée à l'envers.");
+
+/* ---------- état ---------- */
+const SKEY="colis404-ctf-v1";
+let S={solved:{},found:[],open:false,uart:false,fond:false,sd:false,hints:{}};
+try{const r=localStorage.getItem(SKEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+function find(id){if(!S.found.includes(id)){S.found.push(id);save();toast("Nouvel objet : "+OBJ[id].name);}refreshStats();}
+
+/* ---------- objets ---------- */
+const ICON={
+ label:'<svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="3" fill="#f6f0e4"/><rect x="11" y="16" width="20" height="3" fill="#2a241c"/><rect x="11" y="22" width="26" height="2" fill="#777"/><rect x="11" y="27" width="16" height="2" fill="#777"/><circle cx="35" cy="17" r="4" fill="none" stroke="#b3261e" stroke-width="2"/></svg>',
+ letter:'<svg viewBox="0 0 48 48"><rect x="10" y="5" width="28" height="38" rx="2" fill="#f4ecdc"/><g stroke="#8a7a62" stroke-width="1.6"><line x1="15" y1="13" x2="33" y2="13"/><line x1="15" y1="18" x2="33" y2="18"/><line x1="15" y1="23" x2="30" y2="23"/><line x1="15" y1="28" x2="33" y2="28"/><line x1="15" y1="33" x2="26" y2="33"/></g></svg>',
+ usb:'<svg viewBox="0 0 48 48"><rect x="10" y="18" width="26" height="12" rx="3" fill="#2f6fb3"/><rect x="36" y="20" width="8" height="8" fill="#c9c9c9"/><rect x="38" y="22" width="2" height="2" fill="#555"/><rect x="41" y="22" width="2" height="2" fill="#555"/><circle cx="15" cy="24" r="2" fill="#9fd0ff"/></svg>',
+ floppy:'<svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="2" fill="#333"/><rect x="15" y="8" width="17" height="11" fill="#bdbdbd"/><rect x="26" y="10" width="4" height="7" fill="#333"/><rect x="13" y="25" width="22" height="15" fill="#f0f0f0"/></svg>',
+ photo:'<svg viewBox="0 0 48 48"><rect x="9" y="6" width="30" height="36" fill="#fff"/><rect x="12" y="9" width="24" height="23" fill="#e3b779"/><circle cx="24" cy="22" r="6" fill="#333"/><path d="M19 18l2-5 2 4M29 18l-2-5-2 4" fill="#333"/></svg>',
+ postit:'<svg viewBox="0 0 48 48"><rect x="9" y="9" width="30" height="30" fill="#ffe96b" transform="rotate(5 24 24)"/><g stroke="#8a7a1e" stroke-width="1.6"><line x1="15" y1="19" x2="32" y2="20"/><line x1="14" y1="25" x2="30" y2="26"/></g></svg>',
+ ticket:'<svg viewBox="0 0 48 48"><path d="M14 5h20v38l-3-2-3 2-3-2-3 2-3-2-2 2-3-2z" fill="#fbfaf6"/><g stroke="#999" stroke-width="1.4"><line x1="17" y1="12" x2="31" y2="12"/><line x1="17" y1="17" x2="31" y2="17"/><line x1="17" y1="22" x2="31" y2="22"/><line x1="17" y1="29" x2="31" y2="29"/></g></svg>',
+ badge:'<svg viewBox="0 0 48 48"><rect x="8" y="12" width="32" height="22" rx="4" fill="#e9e9e9"/><rect x="12" y="16" width="9" height="11" rx="1" fill="#b9b9b9"/><g fill="none" stroke="#c48a1f" stroke-width="1.4"><rect x="25" y="16" width="11" height="13" rx="2"/><rect x="27.5" y="18.5" width="6" height="8" rx="1"/></g></svg>',
+ pcb:'<svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="2" fill="#1f6b3a"/><rect x="18" y="18" width="12" height="12" fill="#222"/><g fill="#d4af37"><circle cx="10" cy="15" r="1.6"/><circle cx="10" cy="20" r="1.6"/><circle cx="10" cy="25" r="1.6"/><circle cx="10" cy="30" r="1.6"/></g><path d="M30 22h8M30 26h8" stroke="#d4af37"/></svg>',
+ env:'<svg viewBox="0 0 48 48"><rect x="6" y="13" width="36" height="24" rx="2" fill="#e9dcc0"/><path d="M6 13l18 13 18-13" fill="none" stroke="#a89470" stroke-width="1.6"/><circle cx="24" cy="26" r="4.5" fill="#9e1b1b"/></svg>',
+ sd:'<svg viewBox="0 0 48 48"><path d="M16 8h14l4 4v28H16z" fill="#222"/><rect x="18" y="10" width="2" height="5" fill="#d4af37"/><rect x="21" y="10" width="2" height="5" fill="#d4af37"/><rect x="24" y="10" width="2" height="5" fill="#d4af37"/><rect x="27" y="10" width="2" height="5" fill="#d4af37"/><rect x="18" y="24" width="14" height="8" fill="#3a6fb3"/></svg>'
+};
+const OBJ={
+ label:{name:"L'étiquette"}, letter:{name:"La lettre"}, usb:{name:"La clé USB"}, floppy:{name:"La disquette"},
+ photo:{name:"Le polaroïd"}, postit:{name:"Le post-it"}, ticket:{name:"Le ticket"}, badge:{name:"Le badge"},
+ pcb:{name:"La carte électronique"}, env:{name:"L'enveloppe scellée",secret:true}, sd:{name:"La micro-SD",secret:true}
+};
+const VISIBLE=["letter","usb","floppy","photo","postit","ticket","badge","pcb"];
+let current=null;
+
+/* ---------- scène ---------- */
+function labelHTML(){return `<div class="label" id="labelBtn" title="Examiner l'étiquette">
+ <div class="big">COLIS 404</div>
+ <div>Expéditeur : <span style="background:#2a241c;color:#2a241c">XXXXXXXXXX</span></div>
+ <div>Destinataire : <b>toi</b></div>
+ <div>N° de suivi : 404-1337-0x7E9</div>
+ <span class="stamp">FRAGILE · NE PAS SECOUER</span></div>`;}
+function renderScene(){
+ const sc=document.getElementById("scene");
+ if(!S.open){
+  sc.innerHTML=`<div class="box closed"><div class="tape"></div>${labelHTML()}
+  <div class="lock"><div class="small" style="color:#bbb">Cadenas à 4 chiffres</div>
+   <div class="digits">${[0,1,2,3].map(i=>`<input maxlength="1" inputmode="numeric" class="dg" aria-label="chiffre ${i+1}">`).join("")}</div>
+   <button id="openBtn">Ouvrir</button><div class="msg" id="lockMsg"></div></div></div>`;
+  document.getElementById("labelBtn").onclick=()=>{find("label");show("label");};
+  const dg=[...sc.querySelectorAll(".dg")];
+  dg.forEach((d,i)=>{d.oninput=()=>{d.value=d.value.replace(/\D/g,"");if(d.value&&dg[i+1])dg[i+1].focus();};
+   d.onkeydown=e=>{if(e.key==="Backspace"&&!d.value&&dg[i-1])dg[i-1].focus();if(e.key==="Enter")tryOpen();};});
+  document.getElementById("openBtn").onclick=tryOpen;
+  return;
+ }
+ const list=["label",...VISIBLE,...(S.fond?["env"]:[]),...(S.sd?["sd"]:[])];
+ sc.innerHTML=`<div class="box"><div class="inside">
+  <div class="lid"><span>Inscrit sous le couvercle :</span><em>${esc(D(DATA.enc.lid))}</em></div>
+  <div class="objs">${list.map(id=>`<button class="obj ${OBJ[id].secret?"secret":""} ${current===id?"sel":""}" data-o="${id}">${ICON[id]}<span>${OBJ[id].name}</span></button>`).join("")}</div>
+  <button class="tab" id="tab" aria-label="languette"></button>
+ </div></div>`;
+ sc.querySelectorAll(".obj").forEach(b=>b.onclick=()=>{find(b.dataset.o);show(b.dataset.o);});
+ document.getElementById("tab").onclick=()=>{
+  if(!S.fond){S.fond=true;save();find("env");renderScene();show("env");}
+  else{show("env");}
+ };
+}
+function tryOpen(){
+ const code=[...document.querySelectorAll(".dg")].map(d=>d.value).join("");
+ const m=document.getElementById("lockMsg");
+ if(code.length<4){m.textContent="Il faut 4 chiffres.";return;}
+ if(code==="2025"){S.open=true;save();toast("Clic ! Le cadenas s'ouvre.");VISIBLE.forEach(o=>{if(!S.found.includes(o))S.found.push(o);});if(!S.found.includes("label"))S.found.push("label");save();refreshStats();renderScene();}
+ else{m.textContent="Le cadenas ne bouge pas.";}
+}
+
+/* ---------- établi ---------- */
+function show(id){
+ current=id;document.querySelectorAll(".obj").forEach(b=>b.classList.toggle("sel",b.dataset.o===id));
+ const B=document.getElementById("bench");
+ const head=(t,s)=>`<h3>${t}</h3><div class="sub">${s}</div>`;
+ const V={
+ label:()=>head("L'étiquette","Collée sur le dessus du carton.")+`<div class="paper mono">
+COLIS 404<br>Expéditeur : ██████████<br>Destinataire : toi<br>N° de suivi : 404-1337-0x7E9<br><br>
+« Le cadenas s'ouvre avec l'année de mon tout premier envoi. Elle est déjà sous tes yeux, mais pas dans la base que tu crois. »<br><br>
+Tampon : FRAGILE · NE PAS SECOUER</div>`,
+ letter:()=>head("La lettre","Une feuille pliée en trois, écrite à la main.")+`<div class="paper">
+Si tu lis ces lignes, c'est que le cadenas t'a résisté moins longtemps que prévu.<br>
+On ne s'est jamais rencontrés, mais je t'observe depuis un moment.<br>
+Un bon analyste ne croit que ce qu'il peut vérifier.<br>
+Les objets de cette boîte ont tous quelque chose à raconter.<br>
+Écoute-les, démonte-les, retourne-les.<br>
+Vérifie chaque octet, même ceux qu'on croit effacés.<br>
+Et surtout, ne te fie jamais à ce que tu vois en premier.<br>
+La vérité est souvent juste en dessous.<br>
+Est-ce que tu as remarqué que ce carton est un peu trop lourd ?<br>
+Fais confiance aux détails : un prix, un numéro, un collier.<br>
+Où et quand nous verrons-nous ? Tout est dans la boîte.<br>
+Ne parle de ce colis à personne.<br>
+Dernière chose : signe ton rapport avec les drapeaux que tu trouveras.<br><br>
+<span style="float:right">— I.</span><br></div>`,
+ usb:()=>head("La clé USB","8 Go, étiquette « ATELIER ». Branchée sur ta machine d'analyse.")+`<div class="term"><div class="scr" id="tscr"></div>
+ <div class="line"><span>analyste@labo:/media/ATELIER$</span><input id="tin" autocomplete="off" spellcheck="false" aria-label="commande"></div></div>
+ <p class="small">Tape <code>help</code> pour voir les commandes disponibles.</p>`,
+ floppy:()=>head("La disquette","3,5 pouces, 1,44 Mo. Étiquette effacée. Le lecteur affiche son contenu brut.")+`<div class="actions">
+  <button class="btn" data-fl="boot">Secteur de boot</button><button class="btn" data-fl="root">Répertoire racine</button>
+  <span class="row"><input id="clu" type="number" min="2" max="30" value="2" style="width:80px"><button class="btn pri" id="cluBtn">Lire le cluster</button></span></div>
+  <pre class="hex" id="hexo">Choisis une zone du disque à lire.</pre>
+  <p class="small">Système de fichiers : FAT12. Rappel : les données commencent au cluster n°2.</p>`,
+ photo:()=>head("Le polaroïd","Un chat sur un rebord de fenêtre.")+`<div class="actions"><button class="btn" id="zoomBtn">Loupe</button><button class="btn" id="flipBtn">Retourner</button></div>
+  <div class="polaroid" id="pol">${polaroidFront()}</div>`,
+ postit:()=>head("Le post-it","Collé à l'intérieur du couvercle.")+`<div class="postit">mdp archive =<br>nom du chat<br>+ code du cadenas<br><span style="font-size:14px">(tout en minuscules !)</span></div>`,
+ ticket:()=>head("Le ticket","Un ticket de caisse froissé, retrouvé au fond du carton.")+receiptHTML(),
+ badge:()=>head("Le badge","Badge sans contact, blanc, sans nom ni photo.")+`<div class="actions"><button class="btn pri" id="rfidBtn">Poser sur le lecteur RFID</button></div><pre class="out" id="rfidOut">En attente de lecture…</pre>`,
+ pcb:()=>head("La carte électronique","Petite carte verte avec un connecteur à 4 broches libres.")+`<div class="board" id="board">${pcbFront()}</div>
+  <div class="actions row"><label class="small">Débit série :</label><select id="baud">${[9600,19200,38400,57600,115200,230400].map(b=>`<option>${b}</option>`).join("")}</select>
+  <button class="btn pri" id="uartBtn">Brancher l'adaptateur UART</button><button class="btn" id="pcbFlip">Retourner la carte</button></div>
+  <pre class="out wrap" id="uartOut">Adaptateur USB-série prêt. Choisis le débit puis branche-toi sur TX/RX/GND.</pre>`,
+ env:()=>head("L'enveloppe scellée","Cachée sous le faux fond du carton.")+`<div class="paper"><div style="text-align:center;margin-bottom:8px"><span style="display:inline-block;background:#9e1b1b;color:#ffd9d0;border-radius:50%;padding:12px 10px;font:700 11px var(--mono)">CACHET</span></div>
+  <div style="text-align:center;font:700 13px var(--mono);margin-bottom:12px">${esc(D(DATA.enc.env_flag))}</div>
+  <div style="font:15px/1.6 var(--mono);letter-spacing:.04em">${esc(D(DATA.enc.env))}</div>
+  <div style="margin-top:10px;font-size:13px;color:#6b5d48">Écrit en bas, au crayon : « Seul Pixel connaît la clé. »</div></div>`,
+ sd:()=>head("La micro-SD","Récupérée sous le blindage de la carte électronique.")+`<p class="small">Un seul fichier : <code>SECRET.BIN</code> (${D(DATA.enc.micro).split(" ").length} octets)</p><pre class="out wrap">${esc(D(DATA.enc.micro))}</pre>`
+ };
+ B.innerHTML=V[id]();
+ if(id==="usb")initTerm();
+ if(id==="floppy")initFloppy();
+ if(id==="photo")initPhoto();
+ if(id==="badge")document.getElementById("rfidBtn").onclick=()=>{document.getElementById("rfidOut").textContent=
+ `Lecteur ACR122U — carte détectée\nType      : MIFARE Classic 1K\nATQA      : 00 04\nSAK       : 08\nUID       : 49 52 49 53\n\nSecteur 1, bloc 4 (clé A par défaut) :\n  56 41 4C 49 44 45 20 33 31 2F 31 32 2F 32 36 00   VALIDE 31/12/26.\nSecteur 2 : accès refusé (clé inconnue)`;};
+ if(id==="pcb")initPcb();
+ if(window.innerWidth<900)B.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* ---------- polaroïd ---------- */
+function polaroidFront(){return `<div class="zoomwrap" id="zw"><svg viewBox="0 0 240 230" role="img" aria-label="Photo d'un chat sur un rebord de fenêtre">
+ <rect width="240" height="230" fill="#e9c48d"/><rect x="0" y="0" width="240" height="150" fill="#9ec3df"/>
+ <rect x="20" y="15" width="200" height="130" fill="none" stroke="#f6f0e4" stroke-width="7"/><line x1="120" y1="15" x2="120" y2="145" stroke="#f6f0e4" stroke-width="6"/><line x1="20" y1="80" x2="220" y2="80" stroke="#f6f0e4" stroke-width="6"/>
+ <rect x="0" y="145" width="240" height="18" fill="#c99a62"/>
+ <ellipse cx="135" cy="160" rx="52" ry="24" fill="#3b3b3b"/><circle cx="133" cy="112" r="30" fill="#3b3b3b"/>
+ <path d="M108 95l6-28 16 20M158 95l-6-28-16 20" fill="#3b3b3b"/>
+ <ellipse cx="122" cy="110" rx="5" ry="6" fill="#c9e36a"/><ellipse cx="145" cy="110" rx="5" ry="6" fill="#c9e36a"/>
+ <ellipse cx="122" cy="110" rx="1.5" ry="5" fill="#111"/><ellipse cx="145" cy="110" rx="1.5" ry="5" fill="#111"/>
+ <path d="M130 122l3 3 3-3" fill="#e29a9a"/>
+ <path d="M112 138q21 9 42 0" fill="none" stroke="#c0392b" stroke-width="4"/>
+ <circle cx="134" cy="146" r="4.2" fill="#e5c158" stroke="#a7862e" stroke-width=".6"/>
+ <text x="134" y="147.1" font-size="2.6" text-anchor="middle" font-family="monospace" font-weight="700" fill="#5d4612">PIXEL</text>
+ <path d="M185 165q30-5 25-40" fill="none" stroke="#3b3b3b" stroke-width="9" stroke-linecap="round"/>
+ </svg></div><div class="cap">été 2025</div>`;}
+function initPhoto(){let back=false;
+ document.getElementById("zoomBtn").onclick=()=>{const z=document.getElementById("zw");if(z)z.classList.toggle("z");};
+ document.getElementById("flipBtn").onclick=()=>{back=!back;const p=document.getElementById("pol");
+  p.innerHTML=back?`<div class="back">Mon assistant de labo préféré.<br>Il dort toujours sur le clavier quand je chiffre quelque chose…<br><br><span style="font-size:14px">— I.</span></div>`:polaroidFront();};}
+
+/* ---------- ticket ---------- */
+function receiptHTML(){const items=[["Ruban adhésif","3,77"],["Carton 40×30","5,73"],["Papier bulle","2,78"],["Clé USB 8 Go","6,85"],["Disquettes ×10","9,73"],["Timbres ×4","4,84"]];
+ return `<div class="receipt"><div style="text-align:center"><b>SUPÉRETTE DU PORT</b><br>12 quai des Brumes<br>Ticket n°0404 — caisse 2</div><hr>
+ ${items.map(i=>`<div class="r"><span>${i[0]}</span><span>${i[1]} €</span></div>`).join("")}<hr>
+ <div class="r"><b>TOTAL</b><b>33,70 €</b></div><div class="r"><span>Espèces</span><span>40,00 €</span></div><div class="r"><span>Rendu</span><span>6,30 €</span></div><hr>
+ <div style="text-align:center">Merci de votre visite !<br>Gardez la monnaie… et regardez bien les centimes.</div></div>`;}
+
+/* ---------- carte électronique ---------- */
+function pcbFront(){return `<svg viewBox="0 0 400 220" role="img" aria-label="Carte électronique verte">
+ <rect width="400" height="220" rx="10" fill="#1f6b3a"/><g stroke="#2e8a4e" stroke-width="2" fill="none"><path d="M60 40h120v30h60"/><path d="M60 180h90v-40h110"/><path d="M300 40v140"/></g>
+ <rect x="160" y="70" width="80" height="80" rx="3" fill="#1b1b1b"/><text x="200" y="108" fill="#aaa" font-size="10" text-anchor="middle" font-family="monospace">SoC</text><text x="200" y="122" fill="#777" font-size="8" text-anchor="middle" font-family="monospace">ARM v7</text>
+ <rect x="270" y="80" width="50" height="22" fill="#111"/><text x="295" y="95" fill="#888" font-size="7" text-anchor="middle" font-family="monospace">SPI 16M</text>
+ <g fill="#d4af37"><rect x="25" y="60" width="14" height="14"/><circle cx="32" cy="94" r="7"/><circle cx="32" cy="124" r="7"/><circle cx="32" cy="154" r="7"/></g>
+ <g fill="#fff" font-size="10" font-family="monospace"><text x="46" y="71">GND</text><text x="46" y="98">TX</text><text x="46" y="128">RX</text><text x="46" y="158">VCC</text></g>
+ <text x="25" y="196" fill="#e8f3ea" font-size="11" font-family="monospace">DBG 0x1C200 8N1</text>
+ <text x="300" y="205" fill="#e8f3ea" font-size="10" font-family="monospace">COLIS-404 rev.B</text>
+ </svg>`;}
+function pcbBack(){return `<svg viewBox="0 0 400 220" role="img" aria-label="Face arrière de la carte"><rect width="400" height="220" rx="10" fill="#1a5a31"/>
+ <rect x="230" y="50" width="120" height="110" rx="4" fill="#b8bcc2" stroke="#8a8f96" stroke-width="3"/><text x="290" y="110" fill="#555" font-size="10" text-anchor="middle" font-family="monospace">BLINDAGE</text>
+ <text x="30" y="40" fill="#e8f3ea" font-size="11" font-family="monospace">Made in atelier I.V.</text></svg>`;}
+function initPcb(){let back=false;
+ document.getElementById("uartBtn").onclick=()=>{const b=+document.getElementById("baud").value;const o=document.getElementById("uartOut");
+  if(b===115200){o.textContent=D(DATA.enc.uart);S.uart=true;save();}
+  else{let g="";const ch="ÿþ¤§±¿Ø¦ÞßÆ×ø~^`|ÐðÕ¼½¾";for(let i=0;i<260;i++)g+=Math.random()<.08?"\n":ch[Math.floor(Math.random()*ch.length)];o.textContent=`[${b} bauds] `+g;}};
+ document.getElementById("pcbFlip").onclick=()=>{back=!back;const bd=document.getElementById("board");bd.innerHTML=back?pcbBack():pcbFront();
+  const o=document.getElementById("uartOut");
+  if(back){if(S.uart){o.textContent="Tu soulèves délicatement le blindage avec un tournevis plat… une micro-SD était glissée dessous !";if(!S.sd){S.sd=true;save();find("sd");renderScene();}}
+   else{o.textContent="Un blindage métallique recouvre une partie de la carte. Sans savoir ce qu'il y a dessous, tu préfères ne pas forcer.";}}};}
+
+/* ---------- disquette ---------- */
+function hexdump(bytes,base=0){let out="";for(let i=0;i<bytes.length;i+=16){const ch=bytes.slice(i,i+16);
+ out+=(base+i).toString(16).padStart(6,"0")+"  "+[...ch].map(b=>b.toString(16).padStart(2,"0")).join(" ").padEnd(48)+"  |"+[...ch].map(b=>b>=32&&b<127?String.fromCharCode(b):".").join("")+"|\n";}return out;}
+function strBytes(s){return [...s].map(c=>c.charCodeAt(0)&255);}
+function dirEntry(name,attr,cluster,size){const e=new Array(32).fill(0);name.forEach((b,i)=>e[i]=b);e[11]=attr;e[22]=0x00;e[23]=0x60;e[24]=0x8C;e[25]=0x59;e[26]=cluster&255;e[27]=cluster>>8;e[28]=size&255;e[29]=(size>>8)&255;return e;}
+const LISTE="Contenu du colis : lettre, cle, disquette, photo, post-it, ticket, badge, carte. + 2 surprises bien cachees.\r\n";
+function initFloppy(){const o=document.getElementById("hexo");
+ document.querySelectorAll("[data-fl]").forEach(b=>b.onclick=()=>{
+  if(b.dataset.fl==="boot"){const s=new Array(64).fill(0);[0xEB,0x3C,0x90].forEach((v,i)=>s[i]=v);strBytes("MSDOS5.0").forEach((v,i)=>s[3+i]=v);
+   s[11]=0;s[12]=2;s[13]=1;s[14]=1;s[16]=2;s[17]=0xE0;s[19]=0x40;s[20]=0x0B;s[21]=0xF0;s[22]=9;s[24]=18;s[26]=2;s[38]=0x29;[0x04,0x04,0x13,0x37].forEach((v,i)=>s[39+i]=v);
+   strBytes("COLIS404   ").forEach((v,i)=>s[43+i]=v);strBytes("FAT12   ").forEach((v,i)=>s[54+i]=v);
+   o.textContent="Secteur 0 — boot (64 premiers octets)\n\n"+hexdump(s);}
+  else{const disk=D(DATA.enc.disk7);let r=[];
+   r=r.concat(dirEntry(strBytes("COLIS404   "),0x08,0,0));
+   r=r.concat(dirEntry(strBytes("LISTE   TXT"),0x20,3,LISTE.length));
+   r=r.concat(dirEntry([0xE5,...strBytes("ECRET  TXT")],0x20,7,disk.length));
+   r=r.concat(new Array(32).fill(0));
+   o.textContent="Répertoire racine — secteur 19 (4 premières entrées de 32 octets)\n\n"+hexdump(r,0x2600);}
+ });
+ document.getElementById("cluBtn").onclick=()=>{const n=+document.getElementById("clu").value;const off=(33+n-2)*512;
+  let b;if(n===3)b=strBytes(LISTE);else if(n===7)b=strBytes(D(DATA.enc.disk7));else b=new Array(64).fill(n<2?0:0xF6);
+  if(n<2){o.textContent="Les clusters 0 et 1 n'existent pas dans la zone de données.";return;}
+  while(b.length%16)b.push(0);o.textContent=`Cluster ${n} (secteur ${33+n-2})\n\n`+hexdump(b,off);};}
+
+/* ---------- terminal USB ---------- */
+function makeJpg(){const flag=strBytes(D(DATA.enc.jpg));let seed=404;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed>>16&255;};
+ let b=[0xFF,0xD8,0xFF,0xE0,0x00,0x10,...strBytes("JFIF"),0,1,1,0,0,1,0,1,0,0,0xFF,0xE1,0x00,0x2C,...strBytes("Exif"),0,0,...strBytes("Comment: rebord de la fenetre, ete 2025"),0,0xFF,0xDB,0x00,0x43,0];
+ for(let i=0;i<220;i++){let v=rnd();if(v===0xFF)v=0xFE;b.push(i%5===0?v&0x1F:v);}b.push(0xFF,0xD9);return b.concat(flag,[0x0A]);}
+let FS=null;
+function initTerm(){
+ FS={"LISEZMOI.txt":{t:"Clé de l'atelier.\nTout n'est pas visible au premier coup d'œil : ls a des options.\n"},
+  "vacances.jpg":{b:makeJpg()},
+  "notes.zip":{zip:true},
+  ".cache_iv":{t:D(DATA.enc.cache)+"\n",h:true},
+  ".bash_history":{t:"ls\nnano notes.txt\nzip -e notes.zip notes.txt\nrm notes.txt\necho \"████████████████████████\" | base64 > .cache_iv\nhistory -c\n",h:true}};
+ const scr=document.getElementById("tscr"),inp=document.getElementById("tin");
+ const pr=t=>{scr.textContent+=t;scr.scrollTop=scr.scrollHeight;};
+ pr("Clé USB montée sur /media/ATELIER (FAT32, 8 Go)\n\n");
+ inp.onkeydown=async e=>{if(e.key!=="Enter")return;const c=inp.value.trim();inp.value="";pr("$ "+c+"\n");if(c)pr(await run(c));};
+ inp.focus();
+}
+function txt(f){return FS[f].t!==undefined?FS[f].t:FS[f].b?String.fromCharCode(...FS[f].b.map(x=>x<9||x>126&&x<160?46:x)):"PK\x03\x04\x14\x00\x01\x00\x08\x00"+"µ§Þñ".repeat(14)+"\n";}
+async function run(c){
+ const parts=c.split("|").map(s=>s.trim());
+ if(parts.length===2&&/^cat\s+/.test(parts[0])&&/^base64\s+(-d|--decode)$/.test(parts[1])){const f=parts[0].split(/\s+/)[1];return b64d(f);}
+ const a=c.split(/\s+/),cmd=a[0];
+ const need=f=>{if(!f)return "argument manquant\n";if(!FS[f])return `${cmd}: ${f}: Aucun fichier ou dossier de ce type\n`;return null;};
+ switch(cmd){
+ case "help":return "Commandes : ls [-a|-la], cat <f>, file <f>, strings <f>, xxd <f>, base64 -d <f>, unzip [-P mdp] <f>, clear\n";
+ case "clear":document.getElementById("tscr").textContent="";return "";
+ case "ls":{const all=a.slice(1).some(x=>/a/.test(x));const long=a.slice(1).some(x=>/l/.test(x));
+  const names=Object.keys(FS).filter(n=>all||!FS[n].h);if(all)names.unshift(".","..");
+  if(!long)return names.join("  ")+"\n";
+  return names.map(n=>{const s=n==="."||n===".."?4096:FS[n].b?FS[n].b.length:FS[n].zip?412:(FS[n].t||"").length;return `-rwxr-xr-x 1 iris iris ${String(s).padStart(5)} déc.  3 23:47 ${n}`;}).join("\n")+"\n";}
+ case "cat":{const f=a[1];const e=need(f);if(e)return e;return txt(f)+(txt(f).endsWith("\n")?"":"\n");}
+ case "file":{const f=a[1];const e=need(f);if(e)return e;
+  if(f==="vacances.jpg")return f+": JPEG image data, JFIF standard 1.01, comment: \"rebord de la fenetre\"\n";
+  if(f==="notes.zip")return f+": Zip archive data, at least v2.0 to extract, encrypted\n";
+  if(f==="notes.txt")return f+": UTF-8 Unicode text\n";
+  if(f===".cache_iv")return f+": ASCII text\n";return f+": ASCII text\n";}
+ case "strings":{const f=a[1];const e=need(f);if(e)return e;const b=FS[f].b||strBytes(txt(f));let out=[],cur="";
+  for(const x of b){if(x>=32&&x<127)cur+=String.fromCharCode(x);else{if(cur.length>=4)out.push(cur);cur="";}}if(cur.length>=4)out.push(cur);return out.join("\n")+"\n";}
+ case "xxd":{const f=a[1];const e=need(f);if(e)return e;const b=FS[f].b||strBytes(txt(f));return hexdump(b).replace(/^(\w{6})/gm,"$1:");}
+ case "base64":{if(!/^(-d|--decode)$/.test(a[1]||""))return "base64 : seul le décodage (-d) est disponible ici\n";return b64d(a[2]);}
+ case "unzip":{let pw=null,f;if(a[1]==="-P"){pw=a[2];f=a[3];}else f=a[1];const e=need(f);if(e)return e;
+  if(!FS[f].zip)return `unzip: ${f} n'est pas une archive zip\n`;
+  if(!pw)return `Archive:  ${f}\n[${f}] notes.txt password: (mot de passe requis — utilise unzip -P <motdepasse> ${f})\n`;
+  if(await shaHex(pw)!==DATA.notesH)return `Archive:  ${f}\n   skipping: notes.txt  incorrect password\n`;
+  FS["notes.txt"]={t:await unlock(DATA.notes,pw)};return `Archive:  ${f}\n  inflating: notes.txt\n`;}
+ default:return cmd+": commande introuvable (tape help)\n";}
+}
+function b64d(f){if(!f)return "argument manquant\n";if(!FS[f])return `base64: ${f}: Aucun fichier ou dossier de ce type\n`;
+ try{return new TextDecoder().decode(Uint8Array.from(atob(txt(f).trim()),c=>c.charCodeAt(0)))+"\n";}catch(e){return "base64: entrée invalide\n";}}
+
+/* ---------- défis ---------- */
+const CH=[
+ {id:"c1",t:"Le cadenas",cat:"Logique",p:50,k:"flag",d:"Ouvre le colis. Le drapeau est inscrit sous le couvercle.",h:["L'étiquette dit que le code est « sous tes yeux, mais pas dans la bonne base ».","Regarde la fin du numéro de suivi : 0x… c'est de l'hexadécimal. Convertis-le en décimal."]},
+ {id:"c2",t:"Le carton",cat:"Reconnaissance",p:50,k:"flag",d:"Le carton lui-même cache un drapeau. Les analystes regardent aussi ce qu'on ne voit pas à l'écran.",h:["Affiche le code source de la page (Ctrl+U) ou ouvre la console (F12).","L'inscription est imprimée à l'envers : lis-la de droite à gauche."]},
+ {id:"c3",t:"La lettre",cat:"Question",p:100,k:"mot",d:"Quel message la lettre cache-t-elle ? (réponds avec la phrase cachée)",h:["Ne lis pas les lignes : lis la première lettre de chaque ligne.","Ça donne trois mots, à mettre en action sur le carton."]},
+ {id:"c4",t:"Le double fond",cat:"Objet secret",p:100,k:"flag",d:"Trouve le premier objet secret. Son cachet porte un drapeau.",h:["La lettre t'a dit quoi faire. Le carton est « un peu trop lourd ».","Cherche une petite languette dans un coin du fond de la boîte."]},
+ {id:"c5",t:"Clé USB — la photo",cat:"Forensic",p:150,k:"flag",d:"La photo de vacances fait quelques octets de trop.",h:["Un JPEG se termine toujours par les octets FF D9. Que se passe-t-il après ?","Essaie strings ou xxd sur vacances.jpg."]},
+ {id:"c6",t:"Clé USB — fichier caché",cat:"Linux",p:150,k:"flag",d:"Certains fichiers commencent par un point. Que contient le cache ?",h:["ls -a affiche les fichiers cachés. Lis aussi .bash_history.","Le contenu se termine par « = » : c'est du base64."]},
+ {id:"c7",t:"Clé USB — l'archive",cat:"Mots de passe",p:200,k:"flag",d:"notes.zip est protégée par un mot de passe. Il est quelque part dans la boîte.",h:["Le post-it donne la recette du mot de passe. Il te manque le nom du chat.","Utilise la loupe du polaroïd sur le collier. Puis : unzip -P <motdepasse> notes.zip"]},
+ {id:"c8",t:"La disquette",cat:"Forensic",p:200,k:"flag",d:"Un fichier a été supprimé de la disquette… mais l'a-t-il vraiment été ?",h:["Dans une FAT, un fichier supprimé garde son entrée, mais son premier octet devient E5. Lis le répertoire racine.","Les octets 26-27 de l'entrée donnent le premier cluster. Le texte est chiffré avec un décalage de 13 lettres."]},
+ {id:"c9",t:"Le ticket",cat:"Question",p:150,k:"mot",d:"À quelle heure le rendez-vous est-il fixé ? Le ticket le dit, à sa manière.",h:["Les euros ne servent à rien, seuls les centimes comptent.","77, 73, 78… ce sont des codes ASCII."]},
+ {id:"c10",t:"Le badge",cat:"Question",p:150,k:"mot",d:"Le badge ne porte aucun nom… sauf peut-être dans son identifiant. Quel prénom y est encodé ?",h:["Lis le badge avec le lecteur RFID et regarde l'UID.","L'UID est en hexadécimal : convertis chaque octet en caractère ASCII."]},
+ {id:"c11",t:"La carte électronique",cat:"Hardware",p:200,k:"flag",d:"La carte a un port de debug. Fais-la parler.",h:["Un port série (UART) n'affiche rien de lisible si le débit est faux. La sérigraphie donne la bonne valeur.","0x1C200 est en hexadécimal. Convertis-le en décimal : c'est un débit très courant."]},
+ {id:"c12",t:"La micro-SD",cat:"Objet secret",p:150,k:"flag",d:"Trouve le second objet secret et décode ce qu'il contient.",h:["Le journal de démarrage de la carte parle d'une micro-SD « sous le blindage ». Retourne la carte une fois qu'elle a démarré.","Chaque groupe de 8 bits est un caractère ASCII."]},
+ {id:"c13",t:"L'enveloppe",cat:"Cryptographie",p:250,k:"flag",d:"Le message de l'enveloppe est chiffré. Déchiffre-le entièrement.",h:["notes.txt parle de la « méthode de Blaise ». Blaise de… Vigenère.","La clé est PIXEL. Seules les lettres sont chiffrées, la clé avance uniquement sur les lettres."]},
+ {id:"c14",t:"L'enquête finale",cat:"Synthèse",p:300,k:"final",d:"Qui t'a envoyé ce colis, où et à quelle heure veut-il te voir ? Les trois bonnes réponses révèlent le dernier drapeau.",h:["Le prénom est dans le badge, le nom de famille est dans la disquette.","Le lieu est dans l'enveloppe, l'heure est dans le ticket."]}
+];
+document.getElementById("max").textContent=CH.reduce((s,c)=>s+c.p,0);
+function grade(sc){return sc>=2200?"Maître de la Box":sc>=1400?"Enquêteur":sc>=800?"Analyste":sc>=300?"Déballeur":"Curieux";}
+function refreshStats(){const sc=CH.filter(c=>S.solved[c.id]).reduce((s,c)=>s+c.p,0);
+ document.getElementById("score").textContent=sc;document.getElementById("grade").textContent=grade(sc);
+ document.getElementById("objc").textContent=S.found.length;document.getElementById("flc").textContent=Object.keys(S.solved).length;}
+function renderDefis(){const g=document.getElementById("defis");
+ g.innerHTML=CH.map(c=>{const ok=!!S.solved[c.id];const hs=(S.hints[c.id]||0);
+  const form=c.k==="final"?(ok?`<div class="finalflag" id="ff">${esc(S.solved[c.id]===true?"":S.solved[c.id])}</div>`:
+   `<form data-c="${c.id}" class="final"><input name="nom" placeholder="Prénom Nom"><input name="lieu" placeholder="Lieu"><input name="heure" placeholder="Heure"><button>Valider</button></form>`):
+   (ok?`<div class="fb ok">Validé ✓</div>`:`<form data-c="${c.id}"><input name="a" placeholder="${c.k==="flag"?"BOX{...}":"ta réponse"}" autocomplete="off"><button>Valider</button></form>`);
+  return `<div class="d ${ok?"ok":""}" id="d-${c.id}"><div class="top"><span class="t">${c.t}</span><span class="pts">${c.p} pts</span></div>
+  <span class="cat">${c.cat}</span><p>${c.d}</p>${form}<div class="fb" id="fb-${c.id}"></div>
+  ${ok?"":`<div class="hints">${c.h.map((x,i)=>i<hs?"":`<button data-h="${c.id}" ${i!==hs?"disabled":""}>Indice ${i+1}</button>`).join("")}</div>`}
+  ${c.h.slice(0,hs).map(x=>`<div class="hint">${x}</div>`).join("")}</div>`;}).join("");
+ g.querySelectorAll("form").forEach(f=>f.onsubmit=e=>{e.preventDefault();check(f.dataset.c,f);});
+ g.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{S.hints[b.dataset.h]=(S.hints[b.dataset.h]||0)+1;save();renderDefis();});
+}
+async function check(id,f){const c=CH.find(x=>x.id===id);const fb=document.getElementById("fb-"+id);
+ if(c.k==="final"){const n=normWord(f.nom.value),l=normWord(f.lieu.value),h=normWord(f.heure.value);
+  const r=[await shaHex(n)===DATA.fh.nom,await shaHex(l)===DATA.fh.lieu,await shaHex(h)===DATA.fh.heure];
+  if(r.every(Boolean)){const flag=await unlock(DATA.final,n+"|"+l+"|"+h);S.solved[id]=flag;save();refreshStats();renderDefis();toast("Enquête bouclée !");}
+  else{fb.className="fb bad";fb.textContent=`${r.filter(Boolean).length}/3 bonne(s) réponse(s). Continue de chercher.`;}return;}
+ const v=f.a.value;const n=c.k==="flag"?normFlag(v):normWord(v);
+ if(await shaHex(n)===DATA.h[id]){S.solved[id]=true;save();refreshStats();renderDefis();toast(`+${c.p} pts — ${c.t}`);}
+ else{fb.className="fb bad";fb.textContent=c.k==="flag"?"Ce n'est pas le bon drapeau.":"Ce n'est pas la bonne réponse.";}
+}
+let tt;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2200);}
+let armed=false;document.getElementById("reset").onclick=e=>{if(!armed){armed=true;e.target.textContent="Sûr ? Clique encore";setTimeout(()=>{armed=false;e.target.textContent="Recommencer";},3000);return;}armed=false;e.target.textContent="Recommencer";{S={solved:{},found:[],open:false,uart:false,fond:false,sd:false,hints:{}};save();current=null;
+ document.getElementById("bench").innerHTML='<div class="empty">Clique sur un objet pour l\'examiner ici.</div>';renderScene();renderDefis();refreshStats();}};
+renderScene();renderDefis();refreshStats();
+</script>
+</body>
+</html>
